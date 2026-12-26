@@ -66,6 +66,12 @@ export function listDirectory(dirPath: string): { entries: FileEntry[]; error?: 
   }
 }
 
+// HTTP headers can't carry every character. macOS puts a narrow no-break space in
+// every screenshot's name ("... 2.15.01\u202fAM.png"), which made fetch() throw.
+function headerSafe(name: string): string {
+  return name.replace(/\s/g, ' ').replace(/[^\x20-\x7e]/g, '_');
+}
+
 export async function downloadFile(
   filePath: string,
   serverUrl: string,
@@ -101,7 +107,7 @@ export async function downloadFile(
     const res = await fetch(url, {
       method: 'POST',
       headers: {
-        'X-File-Name': fileName,
+        'X-File-Name': headerSafe(fileName),
         'X-Agent-Id': agentId,
         'X-Agent-Secret': secret,
         'Content-Length': String(stat.size),
@@ -117,7 +123,7 @@ export async function downloadFile(
     const result = await res.json();
     return {
       fileId: result.fileId,
-      fileName: result.fileName,
+      fileName,
       downloadUrl: result.downloadUrl,
       size: stat.size,
     };

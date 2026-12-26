@@ -101,7 +101,8 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
   await Promise.all(
     targets.map(async ({ sub }) => {
       try {
-        await webpush.sendNotification(sub, data);
+        // At normal urgency a sleeping Android phone holds these back until it's woken.
+        await webpush.sendNotification(sub, data, { urgency: 'high' });
       } catch (err) {
         const status = (err as { statusCode?: number }).statusCode;
         // 404/410 mean the subscription is gone — drop it.
