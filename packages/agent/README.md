@@ -16,6 +16,9 @@ Once enrolled, from the CRC web app (a PWA — add it to your home screen) you c
   in Warp/tmux on the desktop and drive the same Claude run from either. Your
   tmux sessions are listed automatically with their folder and the live Claude
   chat name/status; scroll with wheel/touch, kill, or start new named sessions.
+- 💬 **Chats in the Claude app** — start a Claude Code chat in any project, resume
+  an old one, or take over one left open in a terminal, with Remote Control
+  switched on so you carry on in the Claude app (1.1.0+).
 - 🤖 **Claude Code, first-class** — browse and **resume** past Claude sessions
   (grouped by project), start a new Claude, read the transcript as a **live
   chat**, tap through permission prompts, and download files Claude mentions.
@@ -132,6 +135,7 @@ absolute path or under `~/.crc-agent/vpn/`. VPN control is disabled on Windows.
 | `CRC_SERVER_URL`, `CRC_AGENT_ID`, `CRC_SECRET` | Non-interactive enrollment. |
 | `CRC_ALLOW_MULTIPLE=1` | Allow more than one agent instance. |
 | `CRC_ALLOW_SLEEP=1` | macOS: don't hold `caffeinate` (let the Mac idle-sleep). |
+| `CRC_CONFIG_DIR` | Folder holding `config.json` and the lock file (default `~/.crc-agent`). |
 | `CRC_LOCAL_PORT` | Loopback port for Claude hook notifications (default 47600). |
 
 ## Notes for this platform

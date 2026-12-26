@@ -1,20 +1,23 @@
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
+import { CONFIG_DIR } from './config.js';
 import { logger } from './logger.js';
 import { FILE_MAX_SIZE } from '@crc/shared';
 import type { FileEntry } from '@crc/shared';
 
 // The agent's own config/secret directory. Browsing or downloading anything
 // inside it (e.g. the agent secret) is denied so it can't be exfiltrated.
-const SECRET_DIR = path.join(os.homedir(), '.crc-agent');
+const SECRET_DIRS = [path.join(os.homedir(), '.crc-agent'), CONFIG_DIR];
 
-// True if `resolved` is the secret dir itself or any descendant of it.
+// True if `resolved` is a secret dir itself or any descendant of one.
 function isInSecretDir(resolved: string): boolean {
-  const rel = path.relative(SECRET_DIR, resolved);
-  // Empty rel => same path. A rel that doesn't start with '..' and isn't
-  // absolute means resolved is inside SECRET_DIR.
-  return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+  return SECRET_DIRS.some((dir) => {
+    const rel = path.relative(dir, resolved);
+    // Empty rel => same path. A rel that doesn't start with '..' and isn't
+    // absolute means resolved is inside dir.
+    return rel === '' || (!rel.startsWith('..' + path.sep) && rel !== '..' && !path.isAbsolute(rel));
+  });
 }
 
 export function listDirectory(dirPath: string): { entries: FileEntry[]; error?: string } {

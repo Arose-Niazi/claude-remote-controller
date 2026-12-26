@@ -56,6 +56,12 @@ import {
   CLAUDE_CONV_DATA,
   CLAUDE_HOOK,
   CLAUDE_NOTIFY,
+  CHATS_LIST,
+  CHATS_LIST_RESULT,
+  CHAT_LAUNCH,
+  CHAT_LAUNCH_RESULT,
+  CHAT_STOP,
+  CHAT_STOP_RESULT,
   TMUX_LIST,
   TMUX_LIST_RESULT,
   TMUX_KILL,
@@ -362,10 +368,13 @@ agentNs.on('connection', (socket) => {
     const { title, body } = describeClaudeHook(payload);
     if (!title) return; // prompt_submit / tool_complete are informational
     clientNs.to(userRoom(ownerUserId)).emit(CLAUDE_NOTIFY, { agentId, event: payload.event, title, body });
-    // Deep-link the push: to the transcript view when we know the project, else
-    // to the agent's session screen.
+    // Deep-link the push: to the chat in the Claude app when it has Remote
+    // Control on, else to the transcript view when we know the project, else to
+    // the agent's session screen.
     let url = `/sessions/${agentId}`;
-    if (payload.projectPath) {
+    if (payload.remoteUrl?.startsWith('https://claude.ai/code/')) {
+      url = payload.remoteUrl;
+    } else if (payload.projectPath) {
       url = `/conversation/${agentId}?project=${encodeURIComponent(payload.projectPath)}`;
       if (payload.claudeSessionId) url += `&session=${encodeURIComponent(payload.claudeSessionId)}`;
     }
@@ -386,6 +395,14 @@ agentNs.on('connection', (socket) => {
     if (target) clientNs.to(target).emit(TMUX_KILL_RESULT, enriched);
     else clientNs.to(userRoom(ownerUserId)).emit(TMUX_KILL_RESULT, enriched);
   });
+
+  // --- Chats relay (agent -> requesting client) ---
+  for (const event of [CHATS_LIST_RESULT, CHAT_LAUNCH_RESULT, CHAT_STOP_RESULT]) {
+    socket.on(event, (payload: { requestId?: string }) => {
+      const target = resolveRpc(payload.requestId, agentId);
+      clientNs.to(target ?? userRoom(ownerUserId)).emit(event, { ...payload, agentId });
+    });
+  }
 
   // --- Agent exec relay (agent -> client) ---
   socket.on(AGENT_EXEC_RESULT, (payload: AgentExecResultPayload) => {
@@ -617,6 +634,20 @@ clientNs.on('connection', (socket) => {
     trackRpc(rid, socket.id, agentId);
     agentNs.to(agentSocketId).emit(AGENT_EXEC, { requestId: rid, command, cwd });
   });
+
+  // --- Chats relay (client -> agent) ---
+  for (const event of [CHATS_LIST, CHAT_LAUNCH, CHAT_STOP]) {
+    socket.on(event, (payload: { agentId?: string; requestId?: string }) => {
+      const { agentId, requestId, ...rest } = payload;
+      if (!agentId) return;
+      if (!assertOwnsAgent(userId, agentId)) return;
+      const agentSocketId = getAgentSocketId(agentId);
+      if (!agentSocketId) return;
+      const rid = requestId || uuid();
+      trackRpc(rid, socket.id, agentId);
+      agentNs.to(agentSocketId).emit(event, { ...rest, requestId: rid });
+    });
+  }
 
   // --- tmux session list (client -> agent) ---
   socket.on(TMUX_LIST, (payload: TmuxListPayload) => {

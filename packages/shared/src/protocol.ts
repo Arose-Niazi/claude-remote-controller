@@ -73,6 +73,17 @@ export const CLAUDE_SESSIONS_LIST = 'claude:sessions:list' as const;
 // Agent -> Server -> Client
 export const CLAUDE_SESSIONS_RESULT = 'claude:sessions:result' as const;
 
+// --- Chats: start / resume Claude Code chats with Remote Control on, so they
+// are driven from the Claude app instead of through a mirrored terminal ---
+// Client -> Server -> Agent
+export const CHATS_LIST = 'chats:list' as const;
+export const CHAT_LAUNCH = 'chat:launch' as const;
+export const CHAT_STOP = 'chat:stop' as const;
+// Agent -> Server -> Client
+export const CHATS_LIST_RESULT = 'chats:list:result' as const;
+export const CHAT_LAUNCH_RESULT = 'chat:launch:result' as const;
+export const CHAT_STOP_RESULT = 'chat:stop:result' as const;
+
 // --- Claude hook events (from the agent's Claude Code hooks, fired even when
 // Claude runs outside a CRC terminal — e.g. in Warp/tmux) ---
 // Agent -> Server
@@ -269,6 +280,68 @@ export interface ClaudeSessionsResultPayload {
   error?: string;
 }
 
+// --- Chat Payloads ---
+
+export interface ChatsListPayload {
+  agentId?: string;
+  requestId?: string;
+}
+
+export interface ChatsListResultPayload {
+  requestId?: string;
+  agentId?: string;
+  chats: import('./types.js').ChatInfo[];
+  projects: import('./types.js').ChatProject[];
+  error?: string;
+}
+
+export interface ChatLaunchPayload {
+  agentId?: string;
+  requestId?: string;
+  // Resume this chat. Omit to start a new one in projectPath.
+  sessionId?: string;
+  projectPath?: string;
+  prompt?: string;
+  permissionMode?: import('./types.js').ChatPermissionMode;
+  // The chat is open in a terminal on the machine: end it there first, then
+  // continue it in the background. Never done unless the user asked for it.
+  takeover?: boolean;
+  // Take over even though Claude is mid-task (its current step is interrupted).
+  force?: boolean;
+}
+
+export type ChatLaunchErrorCode =
+  | 'needs-takeover' // open in a terminal without Remote Control
+  | 'busy' // ...and mid-task; needs force
+  | 'untrusted' // Claude hasn't been told to trust this folder yet
+  | 'not-found' // chat or folder doesn't exist
+  | 'no-remote' // running, but Remote Control never connected
+  | 'failed';
+
+export interface ChatLaunchResultPayload {
+  requestId?: string;
+  agentId?: string;
+  ok: boolean;
+  sessionId?: string;
+  url?: string; // claude.ai link; opens the Claude app on a phone
+  code?: ChatLaunchErrorCode;
+  error?: string;
+}
+
+export interface ChatStopPayload {
+  agentId?: string;
+  requestId?: string;
+  sessionId: string;
+}
+
+export interface ChatStopResultPayload {
+  requestId?: string;
+  agentId?: string;
+  sessionId: string;
+  ok: boolean;
+  error?: string;
+}
+
 export interface ClaudeHookPayload {
   agentId?: string;
   event: string; // 'stop' | 'idle_prompt' | 'permission_request' | 'prompt_submit' | 'tool_complete'
@@ -279,6 +352,8 @@ export interface ClaudeHookPayload {
   // Where the turn happened, so a notification can deep-link to the transcript.
   projectPath?: string;
   claudeSessionId?: string;
+  // claude.ai link when the chat has Remote Control on; preferred deep link.
+  remoteUrl?: string;
 }
 
 export interface ClaudeNotifyPayload {

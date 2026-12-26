@@ -3,6 +3,7 @@
 export interface AgentCapabilities {
   terminal: boolean;
   fileTransfer: boolean;
+  chats?: boolean; // agent understands CHATS_LIST / CHAT_LAUNCH (>= 1.1.0)
 }
 
 export interface AgentInfo {
@@ -83,4 +84,32 @@ export interface ClaudeSessionInfo {
   model?: string;
   slug?: string;
   gitBranch?: string;
+}
+
+// --- Chats ---
+
+// remote:     running with Remote Control on, open it from the Claude app
+// terminal:   open in a terminal on the machine, not reachable from the app
+// background: running in the background without Remote Control
+// stopped:    not running
+export type ChatState = 'remote' | 'terminal' | 'background' | 'stopped';
+
+export type ChatPermissionMode = 'manual' | 'acceptEdits' | 'auto' | 'plan' | 'bypassPermissions';
+
+export interface ChatInfo {
+  sessionId: string;
+  title: string;
+  projectPath: string;
+  state: ChatState;
+  busy: boolean; // running and mid-task
+  background: boolean; // running detached from any terminal, so it can be stopped remotely
+  lastActive: number; // unix ms
+  url?: string; // claude.ai link, when state is 'remote'
+  permissionMode?: string;
+  gitBranch?: string;
+}
+
+export interface ChatProject {
+  path: string;
+  trusted: boolean;
 }

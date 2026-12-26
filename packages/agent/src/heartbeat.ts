@@ -63,6 +63,6 @@ export function buildHeartbeat(homeDir?: string): HeartbeatPayload {
     pathSeparator: path.sep as '\\' | '/',
     homeDirectory: homeDir || os.homedir(),
     rootPaths: getRootPaths(),
-    capabilities: { terminal: true, fileTransfer: false },
+    capabilities: { terminal: true, fileTransfer: false, chats: true },
   };
 }

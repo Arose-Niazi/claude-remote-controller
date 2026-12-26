@@ -9,18 +9,12 @@ import VpnPanel from './VpnPanel';
 import ClaudeSessions from './ClaudeSessions';
 import FileExplorer from './FileExplorer';
 import TmuxPanel from './TmuxPanel';
+import ChatsPanel from './ChatsPanel';
+import { timeAgo } from '../lib/timeAgo';
 import { useAgentStore } from '../stores/agentStore';
 
 interface SessionManagerProps {
   socket: Socket | null;
-}
-
-function timeAgo(ts: number): string {
-  const diff = Math.floor((Date.now() - ts) / 1000);
-  if (diff < 60) return 'just now';
-  if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
-  return `${Math.floor(diff / 86400)}d ago`;
 }
 
 export default function SessionManager({ socket }: SessionManagerProps) {
@@ -173,12 +167,15 @@ export default function SessionManager({ socket }: SessionManagerProps) {
           <h2 className="text-lg font-medium text-text truncate min-w-0">{agentId}</h2>
         </div>
         <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-          <button
-            onClick={() => setShowClaude(true)}
-            className="flex-shrink-0 whitespace-nowrap px-4 py-1.5 text-sm bg-claude hover:bg-claude-hover text-white rounded-lg transition-colors"
-          >
-            Claude
-          </button>
+          {/* Agents older than 1.1.0 can only resume Claude inside a terminal here. */}
+          {!agent?.capabilities.chats && (
+            <button
+              onClick={() => setShowClaude(true)}
+              className="flex-shrink-0 whitespace-nowrap px-4 py-1.5 text-sm bg-claude hover:bg-claude-hover text-white rounded-lg transition-colors"
+            >
+              Claude
+            </button>
+          )}
           <button
             onClick={() => setShowTmux(true)}
             className="flex-shrink-0 whitespace-nowrap px-4 py-1.5 text-sm bg-surface-raised hover:bg-surface-overlay border border-border text-text-secondary rounded-lg transition-colors"
@@ -312,16 +309,23 @@ export default function SessionManager({ socket }: SessionManagerProps) {
         </div>
       )}
 
+      {agentId && agent?.capabilities.chats && (
+        <>
+          <ChatsPanel key={agentId} socket={socket} agentId={agentId} homeDir={homeDir} />
+          <h3 className="text-xs font-medium text-text-muted uppercase tracking-wider mb-2">Terminals</h3>
+        </>
+      )}
+
       <button
         onClick={handleCreate}
         className="w-full mb-4 py-2.5 bg-accent hover:bg-accent-hover text-white rounded-xl text-sm font-medium transition-colors"
       >
-        + New Session
+        + New terminal
       </button>
 
       {agentSessions.length === 0 ? (
         <div className="text-text-muted text-center py-8 text-sm">
-          No active sessions. Create one to get started.
+          No open terminals.
         </div>
       ) : (
         <div className="space-y-3">

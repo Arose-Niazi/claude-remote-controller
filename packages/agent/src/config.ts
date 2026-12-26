@@ -24,7 +24,9 @@ export interface AgentConfig {
   };
 }
 
-export const CONFIG_DIR = path.join(os.homedir(), '.crc-agent');
+// CRC_CONFIG_DIR lets a second agent (e.g. a dev build against a local relay)
+// run without touching the enrolled one.
+export const CONFIG_DIR = process.env.CRC_CONFIG_DIR || path.join(os.homedir(), '.crc-agent');
 export const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
 
 // Legacy placeholder secret from older default configs — treated as "not configured".

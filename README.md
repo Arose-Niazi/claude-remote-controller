@@ -42,6 +42,17 @@ sees and controls **its own** machines.
   you scroll the conversation just like on the desktop), **kill** a session, start
   a **new named session**, or launch Claude in a project's own tmux session.
 
+### 💬 Chats — drive Claude from the Claude app
+- See **every Claude Code chat** on the machine in one list: the ones already in
+  the Claude app, the ones only open in a terminal, and recent ones that stopped.
+- **Start** a chat in any project, or **resume** an old one, with
+  [Remote Control](https://code.claude.com/docs/en/remote-control) switched on and
+  nobody at the machine. Tap **Open in Claude** and carry on in the Claude app.
+- **Take over** a chat left open in a terminal: it closes there and continues in
+  the background with the same history (`claude attach <id>` brings it back).
+- Needs agent 1.1.0+, and Claude Code signed in to a claude.ai plan that has
+  Remote Control. A resumed chat keeps the permission mode it last used.
+
 ### 🤖 Claude Code, first-class
 - **Browse past Claude sessions** grouped by project, with first message, model,
   message count, and git branch — then **resume** any of them in one tap.

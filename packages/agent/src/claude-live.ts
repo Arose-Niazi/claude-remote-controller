@@ -19,9 +19,12 @@ export interface LiveClaudeSession {
   name?: string;
   status?: string;
   updatedAt?: number;
+  background: boolean; // started with `claude --bg`, no terminal attached
+  jobId?: string; // short id `claude stop` / `claude attach` take (background only)
+  remoteUrl?: string; // claude.ai link, present while Remote Control is on
 }
 
-function isAlive(pid: number): boolean {
+export function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
     return true;
@@ -49,6 +52,12 @@ export function getLiveClaudeSessions(): LiveClaudeSession[] {
         name: typeof obj.name === 'string' ? obj.name : undefined,
         status: typeof obj.status === 'string' ? obj.status : undefined,
         updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : undefined,
+        background: obj.kind === 'bg',
+        jobId: typeof obj.jobId === 'string' ? obj.jobId : undefined,
+        remoteUrl:
+          typeof obj.bridgeSessionId === 'string' && /^session_\w+$/.test(obj.bridgeSessionId)
+            ? `https://claude.ai/code/${obj.bridgeSessionId}`
+            : undefined,
       });
     } catch {
       // unreadable/corrupt entry — skip

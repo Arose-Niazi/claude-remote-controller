@@ -1,8 +1,7 @@
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import fs from 'fs';
-import path from 'path';
 import type { TmuxSessionInfo } from '@crc/shared';
+import { findBinary } from './find-binary.js';
 import { getLiveClaudeSessions, getPidParents, isDescendantOf } from './claude-live.js';
 
 const execFileAsync = promisify(execFile);
@@ -22,22 +21,8 @@ let cachedTmuxPath: string | null | undefined;
  */
 export function resolveTmuxPath(): string | null {
   if (cachedTmuxPath !== undefined) return cachedTmuxPath;
-  const dirs = (process.env.PATH || '').split(path.delimiter).filter(Boolean);
-  for (const extra of ['/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/opt/local/bin']) {
-    if (!dirs.includes(extra)) dirs.push(extra);
-  }
-  for (const dir of dirs) {
-    const candidate = path.join(dir, 'tmux');
-    try {
-      fs.accessSync(candidate, fs.constants.X_OK);
-      cachedTmuxPath = candidate;
-      return candidate;
-    } catch {
-      /* keep looking */
-    }
-  }
-  cachedTmuxPath = null;
-  return null;
+  cachedTmuxPath = findBinary('tmux');
+  return cachedTmuxPath;
 }
 
 // On Windows there's no native tmux, but WSL has it. Run tmux through the

@@ -27,6 +27,12 @@ import {
   CLAUDE_CONV_READ,
   CLAUDE_CONV_DATA,
   CLAUDE_HOOK,
+  CHATS_LIST,
+  CHATS_LIST_RESULT,
+  CHAT_LAUNCH,
+  CHAT_LAUNCH_RESULT,
+  CHAT_STOP,
+  CHAT_STOP_RESULT,
   TMUX_LIST,
   TMUX_LIST_RESULT,
   TMUX_KILL,
@@ -48,6 +54,9 @@ import {
   type ClaudeSessionsListPayload,
   type ClaudeConvReadPayload,
   type ClaudeHookPayload,
+  type ChatsListPayload,
+  type ChatLaunchPayload,
+  type ChatStopPayload,
   type TmuxListPayload,
   type TmuxKillPayload,
   type TmuxScrollPayload,
@@ -67,6 +76,7 @@ import { listDirectory, downloadFile } from './file-explorer.js';
 import { getProfiles, connectVpn, disconnectVpn } from './vpn-manager.js';
 import { listClaudeSessions } from './claude-sessions.js';
 import { readConversation } from './claude-conversation.js';
+import { listChats, listProjects, launchChat, stopChat, remoteUrlOf } from './chats.js';
 import {
   createTerminalSession,
   writeToSession,
@@ -176,6 +186,9 @@ startLocalControl(LOCAL_CONTROL_PORT, (raw: ClaudeHookPayload) => {
     { rawEvent: (raw as any)?.hook_event_name || (raw as any)?.event, mapped: payload.event, project: payload.projectPath || null },
     'Claude hook received'
   );
+
+  // Tapping the notification should land in the Claude app when it can.
+  payload.remoteUrl = remoteUrlOf(payload.claudeSessionId);
 
   const transcript = (raw as any)?.transcript_path;
   if (payload.event === 'stop' && typeof transcript === 'string') {
@@ -432,6 +445,28 @@ socket.on(CLAUDE_SESSIONS_LIST, async (payload: ClaudeSessionsListPayload) => {
     logger.error({ error: err?.message }, 'Failed to list Claude sessions');
     socket.emit(CLAUDE_SESSIONS_RESULT, { sessions: [], error: err?.message || 'Failed to list sessions' });
   }
+});
+
+// --- Chats: start / resume with Remote Control on ---
+socket.on(CHATS_LIST, ({ requestId }: ChatsListPayload) => {
+  try {
+    const chats = listChats();
+    socket.emit(CHATS_LIST_RESULT, { requestId, chats, projects: listProjects(chats) });
+  } catch (err: any) {
+    logger.error({ error: err?.message }, 'Failed to list chats');
+    socket.emit(CHATS_LIST_RESULT, { requestId, chats: [], projects: [], error: err?.message || 'Failed to list chats' });
+  }
+});
+
+socket.on(CHAT_LAUNCH, async (payload: ChatLaunchPayload) => {
+  const result = await launchChat(payload);
+  logger.info({ sessionId: result.sessionId, ok: result.ok, code: result.code }, 'Chat launch');
+  socket.emit(CHAT_LAUNCH_RESULT, { ...result, requestId: payload.requestId });
+});
+
+socket.on(CHAT_STOP, async ({ requestId, sessionId }: ChatStopPayload) => {
+  const result = await stopChat(sessionId);
+  socket.emit(CHAT_STOP_RESULT, { ...result, requestId, sessionId });
 });
 
 // Graceful shutdown
