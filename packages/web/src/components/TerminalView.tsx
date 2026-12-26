@@ -939,7 +939,7 @@ export default function TerminalView({ socket }: TerminalViewProps) {
   }, [composeText, write]);
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-52px)]">
+    <div className="flex flex-col h-full">
       <input
         ref={fileInputRef}
         type="file"

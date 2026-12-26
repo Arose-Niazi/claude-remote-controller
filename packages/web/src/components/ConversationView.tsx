@@ -140,7 +140,7 @@ export default function ConversationView({ socket }: ConversationViewProps) {
   const projectShort = project.split(/[\\/]/).filter(Boolean).slice(-2).join('/');
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-53px)]">
+    <div className="flex flex-col h-full">
       <div className="flex items-center gap-3 px-4 py-2 border-b border-border flex-shrink-0">
         <button
           onClick={() => navigate(`/sessions/${agentId}`)}

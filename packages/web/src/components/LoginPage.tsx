@@ -23,7 +23,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-deep flex items-center justify-center px-4">
+    <div className="h-dvh overflow-y-auto bg-surface-deep flex items-center justify-center px-4">
       <form
         onSubmit={handleSubmit}
         className="w-full max-w-sm bg-surface rounded-2xl p-8 shadow-2xl border border-border"

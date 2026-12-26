@@ -40,8 +40,8 @@ export default function Layout({ children, connected }: LayoutProps) {
     notifyEnabled && (!isNotificationSupported() || Notification.permission !== 'granted');
 
   return (
-    <div className="min-h-screen bg-surface-deep text-text">
-      <header className="flex items-center justify-between px-4 py-3 bg-surface border-b border-border">
+    <div className="h-dvh flex flex-col bg-surface-deep text-text">
+      <header className="flex-shrink-0 flex items-center justify-between px-4 py-3 bg-surface border-b border-border">
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" className="text-accent">
@@ -101,7 +101,8 @@ export default function Layout({ children, connected }: LayoutProps) {
         </div>
       </header>
       <Toasts />
-      <main>{children}</main>
+      {/* The one scrolling area: the page itself is locked (see global.css). */}
+      <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain">{children}</main>
     </div>
   );
 }
