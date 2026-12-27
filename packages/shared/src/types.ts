@@ -109,6 +109,12 @@ export interface ChatInfo {
   gitBranch?: string;
 }
 
+export interface ChatMessage {
+  from: 'user' | 'claude';
+  text: string;
+  at?: number; // unix ms
+}
+
 export interface ChatProject {
   path: string;
   trusted: boolean;

@@ -60,8 +60,10 @@ export function getVapidPublicKey(): string {
   return config.vapidPublicKey;
 }
 
-export function addSubscription(userId: string, sub: PushSubscription): void {
-  if (!userId || !sub || !sub.endpoint) return;
+/** Returns whether this endpoint was already registered. A client that had
+ *  registered it before learns from `false` that it was dropped as dead. */
+export function addSubscription(userId: string, sub: PushSubscription): boolean {
+  if (!userId || !sub || !sub.endpoint) return false;
   // Upsert by endpoint: replace an existing registration (e.g. re-owned device)
   // or append a new one.
   const existing = subscriptions.find((s) => s.sub.endpoint === sub.endpoint);
@@ -73,6 +75,7 @@ export function addSubscription(userId: string, sub: PushSubscription): void {
   }
   saveSubscriptions();
   logger.info({ total: subscriptions.length }, 'Push subscription added');
+  return !!existing;
 }
 
 export function removeSubscription(endpoint: string): void {

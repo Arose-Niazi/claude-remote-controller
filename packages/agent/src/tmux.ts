@@ -183,6 +183,7 @@ async function enrichWithPanesAndClaude(sessions: TmuxSessionInfo[]): Promise<vo
       if (!s) continue;
       s.claudeTitle = cs.name;
       s.claudeStatus = cs.status;
+      s.claudeSessionId = cs.sessionId;
       if (cs.cwd) s.path = cs.cwd;
     }
   } catch {

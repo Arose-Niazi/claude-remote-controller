@@ -15,8 +15,8 @@ router.post('/subscribe', requireUser, (req: any, res) => {
     res.status(400).json({ error: 'Invalid subscription' });
     return;
   }
-  addSubscription(req.userId, sub);
-  res.json({ ok: true });
+  const known = addSubscription(req.userId, sub);
+  res.json({ ok: true, known });
 });
 
 router.post('/unsubscribe', requireUser, (req, res) => {

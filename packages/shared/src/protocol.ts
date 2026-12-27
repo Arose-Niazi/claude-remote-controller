@@ -79,10 +79,12 @@ export const CLAUDE_SESSIONS_RESULT = 'claude:sessions:result' as const;
 export const CHATS_LIST = 'chats:list' as const;
 export const CHAT_LAUNCH = 'chat:launch' as const;
 export const CHAT_STOP = 'chat:stop' as const;
+export const CHAT_READ = 'chat:read' as const;
 // Agent -> Server -> Client
 export const CHATS_LIST_RESULT = 'chats:list:result' as const;
 export const CHAT_LAUNCH_RESULT = 'chat:launch:result' as const;
 export const CHAT_STOP_RESULT = 'chat:stop:result' as const;
+export const CHAT_READ_RESULT = 'chat:read:result' as const;
 
 // --- Claude hook events (from the agent's Claude Code hooks, fired even when
 // Claude runs outside a CRC terminal — e.g. in Warp/tmux) ---
@@ -342,6 +344,21 @@ export interface ChatStopResultPayload {
   error?: string;
 }
 
+export interface ChatReadPayload {
+  agentId?: string;
+  requestId?: string;
+  sessionId: string;
+}
+
+export interface ChatReadResultPayload {
+  requestId?: string;
+  agentId?: string;
+  sessionId: string;
+  chat?: import('./types.js').ChatInfo;
+  messages: import('./types.js').ChatMessage[]; // the latest ones, oldest first
+  error?: string;
+}
+
 export interface ClaudeHookPayload {
   agentId?: string;
   event: string; // 'stop' | 'idle_prompt' | 'permission_request' | 'prompt_submit' | 'tool_complete'
@@ -373,6 +390,7 @@ export interface TmuxSessionInfo {
   path?: string; // cwd of the session (Claude's cwd if one runs inside, else the active pane's)
   claudeTitle?: string; // live Claude Code chat name (auto-generated or /rename'd)
   claudeStatus?: string; // live Claude Code status, e.g. 'busy' | 'idle'
+  claudeSessionId?: string; // which chat that is
 }
 
 export interface TmuxListPayload {

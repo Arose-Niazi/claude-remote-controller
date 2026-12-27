@@ -62,6 +62,8 @@ import {
   CHAT_LAUNCH_RESULT,
   CHAT_STOP,
   CHAT_STOP_RESULT,
+  CHAT_READ,
+  CHAT_READ_RESULT,
   TMUX_LIST,
   TMUX_LIST_RESULT,
   TMUX_KILL,
@@ -397,7 +399,7 @@ agentNs.on('connection', (socket) => {
   });
 
   // --- Chats relay (agent -> requesting client) ---
-  for (const event of [CHATS_LIST_RESULT, CHAT_LAUNCH_RESULT, CHAT_STOP_RESULT]) {
+  for (const event of [CHATS_LIST_RESULT, CHAT_LAUNCH_RESULT, CHAT_STOP_RESULT, CHAT_READ_RESULT]) {
     socket.on(event, (payload: { requestId?: string }) => {
       const target = resolveRpc(payload.requestId, agentId);
       clientNs.to(target ?? userRoom(ownerUserId)).emit(event, { ...payload, agentId });
@@ -636,7 +638,7 @@ clientNs.on('connection', (socket) => {
   });
 
   // --- Chats relay (client -> agent) ---
-  for (const event of [CHATS_LIST, CHAT_LAUNCH, CHAT_STOP]) {
+  for (const event of [CHATS_LIST, CHAT_LAUNCH, CHAT_STOP, CHAT_READ]) {
     socket.on(event, (payload: { agentId?: string; requestId?: string }) => {
       const { agentId, requestId, ...rest } = payload;
       if (!agentId) return;

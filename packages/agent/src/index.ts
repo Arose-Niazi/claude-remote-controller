@@ -30,6 +30,8 @@ import {
   CHATS_LIST,
   CHATS_LIST_RESULT,
   CHAT_LAUNCH,
+  CHAT_READ,
+  CHAT_READ_RESULT,
   CHAT_LAUNCH_RESULT,
   CHAT_STOP,
   CHAT_STOP_RESULT,
@@ -57,6 +59,7 @@ import {
   type ChatsListPayload,
   type ChatLaunchPayload,
   type ChatStopPayload,
+  type ChatReadPayload,
   type TmuxListPayload,
   type TmuxKillPayload,
   type TmuxScrollPayload,
@@ -76,7 +79,7 @@ import { listDirectory, downloadFile } from './file-explorer.js';
 import { getProfiles, connectVpn, disconnectVpn } from './vpn-manager.js';
 import { listClaudeSessions } from './claude-sessions.js';
 import { readConversation } from './claude-conversation.js';
-import { listChats, listProjects, launchChat, stopChat, remoteUrlOf } from './chats.js';
+import { listChats, listProjects, launchChat, readChat, stopChat, remoteUrlOf } from './chats.js';
 import {
   createTerminalSession,
   writeToSession,
@@ -467,6 +470,15 @@ socket.on(CHAT_LAUNCH, async (payload: ChatLaunchPayload) => {
 socket.on(CHAT_STOP, async ({ requestId, sessionId }: ChatStopPayload) => {
   const result = await stopChat(sessionId);
   socket.emit(CHAT_STOP_RESULT, { ...result, requestId, sessionId });
+});
+
+socket.on(CHAT_READ, ({ requestId, sessionId }: ChatReadPayload) => {
+  try {
+    socket.emit(CHAT_READ_RESULT, { ...readChat(sessionId), requestId, sessionId });
+  } catch (err: any) {
+    logger.error({ sessionId, error: err?.message }, 'Failed to read chat');
+    socket.emit(CHAT_READ_RESULT, { requestId, sessionId, messages: [], error: err?.message || 'Failed to read the chat' });
+  }
 });
 
 // Graceful shutdown

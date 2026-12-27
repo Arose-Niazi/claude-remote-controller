@@ -7,6 +7,7 @@ import type {
   ChatInfo,
   ChatLaunchPayload,
   ChatLaunchResultPayload,
+  ChatMessage,
   ChatPermissionMode,
   ChatProject,
 } from '@crc/shared';
@@ -170,6 +171,51 @@ function liveById(): Map<string, LiveClaudeSession> {
       .filter((s) => s.sessionId)
       .map((s) => [s.sessionId!, s])
   );
+}
+
+const READ_MESSAGES = 30;
+const READ_START_BYTES = 512 * 1024;
+const READ_MAX_BYTES = 8 * 1024 * 1024;
+const READ_MAX_TEXT = 20_000;
+
+/** What was said in one transcript entry. Tool calls, results and injected context are left out. */
+function toMessage(entry: any): ChatMessage | null {
+  if ((entry?.type !== 'user' && entry?.type !== 'assistant') || entry.isMeta || entry.isSidechain) return null;
+  const content = entry.message?.content;
+  const text = (Array.isArray(content) ? content.filter((b) => b?.type === 'text').map((b) => b.text) : [content])
+    .filter((t) => typeof t === 'string' && t.trim())
+    .filter((t) => entry.type === 'assistant' || !t.trimStart().startsWith('<'))
+    .join('\n\n')
+    .trim();
+  if (!text) return null;
+  const at = Date.parse(entry.timestamp || '');
+  return {
+    from: entry.type === 'user' ? 'user' : 'claude',
+    text: text.length > READ_MAX_TEXT ? `${text.slice(0, READ_MAX_TEXT)}…` : text,
+    at: Number.isNaN(at) ? undefined : at,
+  };
+}
+
+/** The end of a chat. Reads back from the end of the file, since transcripts can be hundreds of MB. */
+export function readChat(sessionId: string): { chat?: ChatInfo; messages: ChatMessage[]; error?: string } {
+  const file = transcriptFiles().find((f) => path.basename(f, '.jsonl') === sessionId);
+  const live = liveById().get(sessionId);
+  if (!file) return live ? { chat: toChat(sessionId, null, live), messages: [] } : { messages: [], error: 'That chat is no longer on this machine.' };
+
+  let messages: ChatMessage[] = [];
+  const fd = fs.openSync(file, 'r');
+  try {
+    const { size } = fs.fstatSync(fd);
+    for (let window = READ_START_BYTES; ; window *= 4) {
+      const buf = Buffer.alloc(Math.min(window, READ_MAX_BYTES, size));
+      fs.readSync(fd, buf, 0, buf.length, size - buf.length);
+      messages = parseLines(buf.toString('utf-8')).map(toMessage).filter((m): m is ChatMessage => !!m);
+      if (messages.length >= READ_MESSAGES || buf.length === size || buf.length === READ_MAX_BYTES) break;
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return { chat: toChat(sessionId, readTranscript(file), live), messages: messages.slice(-READ_MESSAGES) };
 }
 
 /** Every chat on this machine, running ones included, most recent first. */
