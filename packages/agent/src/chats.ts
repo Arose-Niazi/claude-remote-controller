@@ -181,6 +181,7 @@ const READ_MAX_TEXT = 20_000;
 /** What was said in one transcript entry. Tool calls, results and injected context are left out. */
 function toMessage(entry: any): ChatMessage | null {
   if ((entry?.type !== 'user' && entry?.type !== 'assistant') || entry.isMeta || entry.isSidechain) return null;
+  if (entry.isCompactSummary) return null; // filed as the user's, but Claude Code wrote it
   const content = entry.message?.content;
   const text = (Array.isArray(content) ? content.filter((b) => b?.type === 'text').map((b) => b.text) : [content])
     .filter((t) => typeof t === 'string' && t.trim())
