@@ -369,6 +369,7 @@ export interface ClaudeHookPayload {
   // Where the turn happened, so a notification can deep-link to the transcript.
   projectPath?: string;
   claudeSessionId?: string;
+  chatTitle?: string; // what the chat is called in Claude
   // claude.ai link when the chat has Remote Control on; preferred deep link.
   remoteUrl?: string;
 }

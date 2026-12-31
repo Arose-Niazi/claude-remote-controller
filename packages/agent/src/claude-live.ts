@@ -16,7 +16,7 @@ export interface LiveClaudeSession {
   pid: number;
   cwd: string;
   sessionId?: string;
-  name?: string;
+  name?: string; // the chat's title, absent while Claude only has a placeholder
   status?: string;
   updatedAt?: number;
   background: boolean; // started with `claude --bg`, no terminal attached
@@ -49,7 +49,8 @@ export function getLiveClaudeSessions(): LiveClaudeSession[] {
         pid: obj.pid,
         cwd: typeof obj.cwd === 'string' ? obj.cwd : '',
         sessionId: typeof obj.sessionId === 'string' ? obj.sessionId : undefined,
-        name: typeof obj.name === 'string' ? obj.name : undefined,
+        // A 'derived' name is only the folder plus a code, until Claude titles the chat.
+        name: typeof obj.name === 'string' && obj.nameSource !== 'derived' ? obj.name : undefined,
         status: typeof obj.status === 'string' ? obj.status : undefined,
         updatedAt: typeof obj.updatedAt === 'number' ? obj.updatedAt : undefined,
         background: obj.kind === 'bg',

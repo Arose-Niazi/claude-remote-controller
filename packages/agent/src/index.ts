@@ -79,7 +79,7 @@ import { listDirectory, downloadFile } from './file-explorer.js';
 import { getProfiles, connectVpn, disconnectVpn } from './vpn-manager.js';
 import { listClaudeSessions } from './claude-sessions.js';
 import { readConversation } from './claude-conversation.js';
-import { listChats, listProjects, launchChat, readChat, stopChat, remoteUrlOf } from './chats.js';
+import { listChats, listProjects, launchChat, readChat, stopChat, remoteUrlOf, chatTitleOf } from './chats.js';
 import {
   createTerminalSession,
   writeToSession,
@@ -199,6 +199,7 @@ startLocalControl(LOCAL_CONTROL_PORT, (raw: ClaudeHookPayload) => {
     // transcript before we read it (otherwise we grab the PREVIOUS response).
     setTimeout(() => {
       payload.response = lastAssistantSummary(transcript);
+      payload.chatTitle = chatTitleOf(payload.claudeSessionId, transcript);
       if (socket.connected) socket.emit(CLAUDE_HOOK, payload);
     }, 600);
   } else if (socket.connected) {

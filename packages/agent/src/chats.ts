@@ -489,3 +489,9 @@ export async function stopChat(sessionId: string): Promise<{ ok: boolean; error?
 export function remoteUrlOf(sessionId?: string): string | undefined {
   return sessionId ? liveById().get(sessionId)?.remoteUrl : undefined;
 }
+
+/** What the chat is called in Claude, so a notification says which one it's from. */
+export function chatTitleOf(sessionId?: string, transcript?: string): string | undefined {
+  const name = sessionId ? liveById().get(sessionId)?.name : undefined;
+  return name || (transcript && readTranscript(transcript)?.title) || undefined;
+}

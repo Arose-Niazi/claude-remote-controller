@@ -749,10 +749,12 @@ function describeClaudeHook(p: ClaudeHookPayload): { title: string; body: string
       const folder = p.projectPath
         ? p.projectPath.split(/[\\/]/).filter(Boolean).pop() || ''
         : '';
-      const what = p.response ? trunc(p.response, 150) : 'ready for your next prompt';
+      // The chat's own name goes first: phones cut long titles off at the end, and
+      // several chats often share a folder. Older agents don't send it.
+      const chat = p.chatTitle ? trunc(p.chatTitle, 60) : 'Claude finished';
       return {
-        title: folder ? `Claude finished — ${folder}` : 'Claude finished',
-        body: what,
+        title: folder ? `${chat} — ${folder}` : chat,
+        body: p.response ? trunc(p.response, 150) : 'ready for your next prompt',
       };
     }
     case 'idle_prompt':
